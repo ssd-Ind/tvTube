@@ -20,7 +20,7 @@ jinja_template("cobalt_manifest") {
   input = "//cobalt/shell/android/shell_apk/AndroidManifest.xml.jinja2"
   output = cobalt_manifest
   variables = [
-    "manifest_package=com.tvtube.app",
+    "manifest_package=com.amazon.firetv.youtube",
     "build_type=$build_type",
   ]
 }
@@ -370,7 +370,7 @@ android_apk("cobalt_apk") {
   include_size_info = is_official_build
   version_code = "203"
   version_name = "2.0.3"
-  keystore_path = "../../../../.android/debug.keystore"
+  keystore_path = "//build/android/chromium-debug.keystore"
   keystore_name = "androiddebugkey"
   keystore_password = "android"
 }
