@@ -29,11 +29,9 @@ jobs:
           fetch-depth: 1
 
       - name: Clone depot_tools
-        uses: actions/checkout@v4
-        with:
-          repository: https://chromium.googlesource.com/chromium/tools/depot_tools.git
-          ref: 4a978d8f1f3567d5bd729aec018bfc345a14e1cd
-          path: cobalt/depot_tools
+        run: |
+          git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git cobalt/depot_tools
+          git -C cobalt/depot_tools checkout 4a978d8f1f3567d5bd729aec018bfc345a14e1cd
 
       - name: Add depot_tools to PATH
         run: echo "${{ github.workspace }}/cobalt/depot_tools" >> "${GITHUB_PATH}"
