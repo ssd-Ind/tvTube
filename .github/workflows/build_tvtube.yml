@@ -1,0 +1,89 @@
+name: Build tvTube (32-bit Fire TV)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-android-arm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      DEPOT_TOOLS_UPDATE: 0
+      DEPOT_TOOLS_REPORT_BUILD: 0
+      DEPOT_TOOLS_COLLECT_METRICS: 0
+      DEPOT_TOOLS_METRICS: 0
+
+    steps:
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout tvTube into cobalt/src
+        uses: actions/checkout@v4
+        with:
+          path: cobalt/src
+          fetch-depth: 1
+
+      - name: Clone depot_tools
+        uses: actions/checkout@v4
+        with:
+          repository: https://chromium.googlesource.com/chromium/tools/depot_tools.git
+          ref: 4a978d8f1f3567d5bd729aec018bfc345a14e1cd
+          path: cobalt/depot_tools
+
+      - name: Add depot_tools to PATH
+        run: echo "${{ github.workspace }}/cobalt/depot_tools" >> "${GITHUB_PATH}"
+
+      - name: Configure gclient and sync Android deps
+        working-directory: cobalt
+        run: |
+          cat > .gclient <<'EOF'
+          solutions = [
+            {
+              "name": "src",
+              "url": "${{ github.server_url }}/${{ github.repository }}.git",
+              "managed": False,
+              "custom_deps": {},
+              "custom_vars": {},
+            },
+          ]
+          target_os = ["android"]
+          EOF
+          build_telemetry opt-out || true
+          gclient sync --no-history --nohooks --shallow
+          gclient runhooks
+
+      - name: Install Linux/Android build dependencies
+        working-directory: cobalt/src
+        run: |
+          sudo apt-get update
+          ./build/install-build-deps.sh --android --no-prompt
+
+      - name: GN gen (android-arm gold)
+        working-directory: cobalt/src
+        run: |
+          python3 cobalt/build/gn.py -p android-arm -C gold --no-rbe
+
+      - name: Build tvTube APK (cobalt_apk)
+        working-directory: cobalt/src
+        run: |
+          autoninja -C out/android-arm_gold cobalt_apk
+
+      - name: Collect APK
+        working-directory: cobalt/src
+        run: |
+          mkdir -p "${{ github.workspace }}/dist"
+          APK_PATH=$(find out/android-arm_gold/apks -name "*.apk" | head -n 1)
+          echo "Found APK: ${APK_PATH}"
+          cp "${APK_PATH}" "${{ github.workspace }}/dist/tvTube-arm-gold.apk"
+
+      - name: Upload tvTube APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvTube-arm-gold
+          path: dist/tvTube-arm-gold.apk
+          retention-days: 30
