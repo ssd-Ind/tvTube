@@ -33,8 +33,10 @@ jobs:
           git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git cobalt/depot_tools
           git -C cobalt/depot_tools checkout 4a978d8f1f3567d5bd729aec018bfc345a14e1cd
 
-      - name: Add depot_tools to PATH
-        run: echo "${{ github.workspace }}/cobalt/depot_tools" >> "${GITHUB_PATH}"
+      - name: Add depot_tools to PATH and bootstrap python3
+        run: |
+          echo "${{ github.workspace }}/cobalt/depot_tools" >> "${GITHUB_PATH}"
+          source "${{ github.workspace }}/cobalt/depot_tools/bootstrap_python3" && bootstrap_python3
 
       - name: Configure gclient and sync Android deps
         working-directory: cobalt
